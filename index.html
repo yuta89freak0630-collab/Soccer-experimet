@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>映像視聴に関する調査</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#f4f7fb;color:#152b46;font:16px/1.75 system-ui,sans-serif;text-align:center}
+main{width:min(94%,850px);margin:5vh auto} h1,h2{font-size:clamp(20px,4vw,28px);line-height:1.5}
+section{background:white;border-radius:18px;padding:clamp(10px,3vw,28px);box-shadow:0 6px 28px #18273b0b}
+#stage{background:#101923;aspect-ratio:16/9;min-height:200px}
+iframe,img{display:block;width:100%;height:100%;border:0;object-fit:contain}
+button,a{display:inline-block;background:#195993;color:white;text-decoration:none;border:none;border-radius:10px;padding:12px 24px;font:inherit;font-weight:600;cursor:pointer}
+#code{font:bold 44px/1.6 system-ui;background:#edf5ff;color:#144972;max-width:280px;margin:auto;border-radius:12px}
+#check,#problem{background:#fff2d1;color:#713e00;padding:10px;overflow-wrap:anywhere}
+#msg{min-height:1.75em;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>映像視聴に関する調査</h1>
+<p id="check" hidden></p>
+<section id="watch">
+<p>音が出ます。再生ボタンを押し、そのままご視聴ください。</p>
+<div id="stage" hidden><div id="player"></div><img id="picture" hidden alt="中断中の画像"></div>
+<p id="msg" role="status">準備しています…</p>
+<button id="resume" hidden>視聴を再開する</button>
+<p id="problem" hidden></p>
+<button id="retry" hidden onclick="location.reload()">読み込み直す</button>
+<noscript>JavaScriptを有効にしてください。</noscript>
+</section>
+<section id="done" hidden>
+<h2>映像の視聴が終了しました</h2>
+<p>ご視聴ありがとうございました。<br>あなたの回答コードは</p>
+<div id="code"></div>
+<p>上記のコードを覚えて、アンケートの<br>「回答コード」欄で選択してください。</p>
+<a id="survey" target="_blank" rel="noopener noreferrer">アンケートに回答する →</a>
+</section>
+</main>
+<script>
+'use strict';
+// 設定：時刻は元動画の先頭からの秒数
+const FORM_URL = ""; // この引用符の中にGoogleフォームの回答者用URLを貼る
+const IMAGE = "interruption.png";
+const VIDEO = "DrabGh4pUE8";
+const PAUSE_AT = 340, WAIT_MS = 10000;
+const $ = id => document.getElementById(id);
+const test = new URLSearchParams(location.search).get('test');
+const preview = test==='A'||test==='B';
+const START = 200, END = 450;
+const start = preview ? PAUSE_AT - 5 : START, end = preview ? PAUSE_AT + 6 : END;
+function assign(){
+  if(preview) return test;
+  const key='kawasaki-kashima-v1:'+location.pathname.replace(/index[.]html$/, '');
+  const pick=Math.random()<0.5?'A':'B';
+  try{
+    const saved=localStorage.getItem(key);
+    if(saved==='A'||saved==='B') return saved;
+    localStorage.setItem(key,pick);
+  }catch{}
+  return pick;
+}
+const group=assign();
+let player, poll, timer, watchdog, phase='loading', interrupted=false, last=0;
+function say(s){$('msg').textContent=s}
+function clearAll(){clearInterval(poll);clearTimeout(timer);clearTimeout(watchdog)}
+function fail(s){
+  if(phase==='done'||phase==='error')return;
+  phase='error';clearAll();
+  player?.destroy?.();$('stage').hidden=true;$('resume').hidden=true;
+  say('準備または再生を完了できませんでした。');
+  $('problem').textContent=s;$('problem').hidden=false;$('retry').hidden=false;
+}
+function valid(s){
+  return /^https:\/\/(forms\.gle\/[\w-]+|docs\.google\.com\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[\w-]+\/viewform)(?:[?#].*)?$/i.test(s);
+}
+function finish(){
+  if(group==='A'&&!interrupted)return fail('映像の再生位置が変わりました。最初から再生してください。');
+  phase='done';clearAll();player.destroy();
+  $('code').textContent=group;$('watch').hidden=true;$('done').hidden=false;
+}
+function resumeVideo(){
+  if(phase!=='break'&&phase!=='resume')return;
+  $('picture').hidden=true;player.getIframe().hidden=false;
+  phase='resume';$('resume').hidden=true;say('再開しています…');
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(phase==='resume')manual()},3000);
+  player.playVideo();
+}
+function manual(){
+  if(phase==='resume'){$('resume').hidden=false;say('ボタンを押して視聴を再開してください。')}
+}
+$('resume').onclick=resumeVideo;
+function tick(){
+  if(phase!=='play'||player.getPlayerState()!==1)return;
+  const t=player.getCurrentTime();
+  if(t<start-2){player.seekTo(start,true);return}
+  if(t>=end)return finish();
+  last=t;
+  if(group==='A'&&!interrupted&&t>=PAUSE_AT){
+    phase='pausing';timer=setTimeout(()=>fail('映像を停止できませんでした。'),5000);
+    player.pauseVideo();
+  }
+}
+function state(e){
+  if(['done','error'].includes(phase))return;
+  if(e.data===2&&phase==='pausing'){
+    clearTimeout(timer);phase='break';interrupted=true;
+    player.getIframe().hidden=true;$('picture').hidden=false;
+    say('そのままお待ちください。自動で再開します。');
+    timer=setTimeout(resumeVideo,WAIT_MS);
+  }else if(e.data===1){
+    if(phase==='break'||phase==='pausing'){player.pauseVideo();return}
+    clearTimeout(timer);phase='play';$('resume').hidden=true;say('視聴中');tick();
+  }else if(e.data===2&&phase==='play'){
+    say('映像をタップして再開してください。');
+  }else if(e.data===0){
+    if(phase==='play'&&last>=end-2)finish();
+    else fail('指定区間の最後まで再生できませんでした。');
+  }
+}
+window.onYouTubeIframeAPIReady=()=>{
+  if(phase==='error')return;
+  player=new YT.Player('player',{
+    width:'100%',height:'100%',videoId:VIDEO,
+    playerVars:{start, end, playsinline:1,controls:0,disablekb:1,fs:0,rel:0,origin:location.origin},
+    events:{onReady(){
+      clearTimeout(watchdog);phase='ready';say('再生ボタンを押してください。');
+      poll=setInterval(tick,100);
+    },onStateChange:state,onAutoplayBlocked:manual,
+    onError:e=>fail('YouTube エラー '+e.data+'。公開ページのURLと動画の埋め込み設定をご確認ください。')}
+  });
+};
+async function init(){
+  if(preview){$('check').hidden=false;$('check').textContent='動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください'}
+  if(!/^https?:$/.test(location.protocol))return fail('GitHub Pagesにアップロードして公開URLを開いてください。');
+  watchdog=setTimeout(()=>fail('読み込みがタイムアウトしました。通信環境をご確認ください。'),30000);
+  const link=FORM_URL.trim();
+  if(valid(link)){
+    $('survey').href=link;
+  }else if(preview){
+    $('check').textContent+=' ｜ フォーム未設定';
+    $('survey').hidden=true;
+    $('survey').after('テスト終了（フォーム未設定）');
+  }else{
+    return fail('管理者向け：index.html の FORM_URL にGoogleフォームの回答者用リンクを設定してください。');
+  }
+  $('picture').src=IMAGE;
+  try{await $('picture').decode()}catch{return fail('管理者向け：同じフォルダに '+IMAGE+' を置いてください。大文字・小文字も確認してください。')}
+  if(phase==='error')return;
+  $('stage').hidden=false;
+  const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
+  api.onerror=()=>fail('YouTubeを読み込めません。');document.head.append(api);
+}
+init();
+</script>
+</body>
+</html>
