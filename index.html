@@ -294,27 +294,62 @@ function state(e){
   });
 
 };
-  if(preview){$('check').hidden=false;$('check').textContent='動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください'}
-  if(!/^https?:$/.test(location.protocol))return fail('GitHub Pagesにアップロードして公開URLを開いてください。');
-  watchdog=setTimeout(()=>fail('読み込みがタイムアウトしました。通信環境をご確認ください。'),30000);
-  const link=FORM_URL.trim();
-  if(valid(link)){
-    $('survey').href=link;
-  }else if(preview){
-    $('check').textContent+=' ｜ フォーム未設定';
-    $('survey').hidden=true;
-    $('survey').after('テスト終了（フォーム未設定）');
-  }else{
-    return fail('管理者向け：index.html の FORM_URL にGoogleフォームの回答者用リンクを設定してください。');
+ async function init(){
+
+  if(preview){
+    $('check').hidden = false;
+    $('check').textContent =
+      '動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください';
   }
-  $('picture').src=IMAGE;
-  try{await $('picture').decode()}catch{return fail('管理者向け：同じフォルダに '+IMAGE+' を置いてください。大文字・小文字も確認してください。')}
-  if(phase==='error')return;
-  const api=document.createElement
-  const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
-  api.onerror=()=>fail('YouTubeを読み込めません。');document.head.append(api);
+
+  if(!/^https?:$/.test(location.protocol)){
+    return fail('GitHub Pagesの公開URLを開いてください。');
+  }
+
+  watchdog = setTimeout(function(){
+    fail('読み込みがタイムアウトしました。');
+  },30000);
+
+  const link = FORM_URL.trim();
+
+  if(valid(link)){
+    $('survey').href = link;
+  }else if(preview){
+    $('survey').hidden = true;
+  }else{
+    return fail('GoogleフォームのURLを確認してください。');
+  }
+
+  say('中断画像を読み込んでいます…');
+
+  $('picture').src = IMAGE;
+
+  try{
+    await $('picture').decode();
+  }catch{
+    return fail('interruption.pngが見つかりません。');
+  }
+
+  if(phase === 'error') return;
+
+  $('stage').hidden = true;
+
+  say('YouTubeを読み込んでいます…');
+
+  const api = document.createElement('script');
+
+  api.src = 'https://www.youtube.com/iframe_api';
+
+  api.onerror = function(){
+    fail('YouTubeを読み込めません。');
+  };
+
+  document.head.append(api);
+
 }
+
 init();
+
 </script>
 </body>
 </html>
