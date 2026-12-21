@@ -23,7 +23,22 @@ button,a{display:inline-block;background:#195993;color:white;text-decoration:non
 <h1>映像視聴に関する調査</h1>
 <p id="check" hidden></p>
 <section id="watch">
-<p>音が出ます。再生ボタンを押し、そのままご視聴ください。</p>
+  <p id="instruction">
+音が出ます。視聴を開始してください。
+</p>
+
+<button id="startButton" hidden>
+映像の視聴を開始する
+</button>
+
+<div id="introScreen" hidden>
+  <img
+    id="introImage"
+    src="intro.png"
+    alt="試合情報"
+    style="width:100%; height:auto; display:block;"
+  >
+</div>
 <div id="stage" hidden><div id="player"></div><img id="picture" hidden alt="中断中の画像"></div>
 <p id="msg" role="status">準備しています…</p>
 <button id="resume" hidden>視聴を再開する</button>
@@ -44,6 +59,8 @@ button,a{display:inline-block;background:#195993;color:white;text-decoration:non
 // 設定：時刻は元動画の先頭からの秒数
 const FORM_URL = "https://forms.gle/trFGJGHnmZ796Hg29"; // この引用符の中にGoogleフォームの回答者用URLを貼る
 const IMAGE = "interruption.png";
+  const INTRO_IMAGE = "intro.png";
+const INTRO_MS = 5000;
 const VIDEO = "DrabGh4pUE8";
 const PAUSE_AT = 340, WAIT_MS = 10000;
 const $ = id => document.getElementById(id);
@@ -127,8 +144,77 @@ window.onYouTubeIframeAPIReady=()=>{
     width:'100%',height:'100%',videoId:VIDEO,
     playerVars:{start, end, playsinline:1,controls:0,disablekb:1,fs:0,rel:0,origin:location.origin},
     events:{onReady(){
-      clearTimeout(watchdog);phase='ready';say('再生ボタンを押してください。');
-      poll=setInterval(tick,100);
+     clearTimeout(watchdog);
+
+phase = 'ready';
+
+$('stage').hidden = true;
+
+$('introImage').src = INTRO_IMAGE;
+
+$('introImage').decode().then(function(){
+
+  $('startButton').hidden = false;
+
+  say('');
+
+}).catch(function(){
+
+  fail('開始画像を読み込めません。intro.pngを確認してください。');
+
+});
+
+$('startButton').onclick = function(){
+
+  if(phase !== 'ready') return;
+
+  phase = 'intro';
+
+  $('startButton').hidden = true;
+
+  $('instruction').hidden = true;
+
+  $('introScreen').hidden = false;
+
+  say('');
+
+  timer = setTimeout(function(){
+
+    $('introScreen').hidden = true;
+
+    $('stage').hidden = false;
+
+    phase = 'starting';
+
+    const observer = new IntersectionObserver(function(entries){
+
+      if(phase !== 'starting'){
+        observer.disconnect();
+        return;
+      }
+
+      if(entries[0].intersectionRatio > 0.5){
+        observer.disconnect();
+        player.playVideo();
+      }
+
+    }, {threshold:[0,0.51]});
+
+    observer.observe(player.getIframe());
+
+    timer = setTimeout(function(){
+
+      if(phase === 'starting'){
+        say('動画をタップして再生してください。');
+      }
+
+    },3000);
+
+  }, INTRO_MS);
+
+};
+
+poll = setInterval(tick,100);
     },onStateChange:state,onAutoplayBlocked:manual,
     onError:e=>fail('YouTube エラー '+e.data+'。公開ページのURLと動画の埋め込み設定をご確認ください。')}
   });
@@ -150,7 +236,7 @@ async function init(){
   $('picture').src=IMAGE;
   try{await $('picture').decode()}catch{return fail('管理者向け：同じフォルダに '+IMAGE+' を置いてください。大文字・小文字も確認してください。')}
   if(phase==='error')return;
-  $('stage').hidden=false;
+  const api=document.createElement
   const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
   api.onerror=()=>fail('YouTubeを読み込めません。');document.head.append(api);
 }
