@@ -16,29 +16,67 @@ button,a{display:inline-block;background:#195993;color:white;text-decoration:non
 #code{font:bold 44px/1.6 system-ui;background:#edf5ff;color:#144972;max-width:280px;margin:auto;border-radius:12px}
 #check,#problem{background:#fff2d1;color:#713e00;padding:10px;overflow-wrap:anywhere}
 #msg{min-height:1.75em;margin:10px 0}
+
+#consent{text-align:left;padding:clamp(17px,5vw,42px);overflow-wrap:anywhere}
+#consent h2{font-size:1.13rem;margin:1.6em 0 .6em;border-left:4px solid #247396;padding-left:.65em}
+#consent p{margin:.6em 0}
+#consent ul,#consent ol{padding-left:1.45em}
+#consent li{margin:.35em 0}
+#consent li::marker{color:#195993;font-weight:bold}
+#consent .time{background:#edf5ff;padding:.7em 1em;border-radius:9px;font-weight:700}
+#consent label{display:flex;align-items:flex-start;gap:12px;background:#f0f6fc;border-radius:12px;padding:16px;margin:26px 0 12px;cursor:pointer;font-weight:600}
+#agree{width:22px;height:22px;flex:none;accent-color:#195993;margin:3px 0}
+#next{width:100%;font-size:1.15rem;font-weight:700;min-height:56px}
+#next:disabled{background:#dbe3ec;color:#485d71;cursor:not-allowed}
+#intro{height:auto}
+mark{background:#fff1c7}
 </style>
 </head>
 <body>
 <main>
 <h1>映像視聴に関する調査</h1>
 <p id="check" hidden></p>
-<section id="watch">
-  <p id="instruction">
-音が出ます。視聴を開始してください。
-</p>
-
-<button id="startButton" hidden>
-映像の視聴を開始する
-</button>
-
-<div id="introScreen" hidden>
-  <img
-    id="introImage"
-    src="intro.png"
-    alt="試合情報"
-    style="width:100%; height:auto; display:block;"
-  >
-</div>
+<section id="consent">
+<p>この度は、本調査にご協力いただきありがとうございます。</p>
+<p>本調査は、千葉大学法政経学部の卒業論文の一環として、映像コンテンツの視聴体験について明らかにすることを目的としています。</p>
+<h2>調査の概要</h2>
+<p>本調査では、約4分間のサッカーの試合映像をご視聴いただいた後、アンケートにご回答いただきます。</p>
+<p>サッカーに関する知識や観戦経験の有無にかかわらず、ご参加いただけます。</p>
+<p class="time">所要時間：約8〜10分</p>
+<h2>調査の流れ</h2>
+<ol>
+<li>注意事項の確認・参加への同意</li>
+<li>試合情報の確認（5秒間）</li>
+<li>映像の視聴（約4分間）</li>
+<li>回答コードの確認</li>
+<li>アンケートへの回答</li>
+</ol>
+<h2>視聴にあたっての注意事項</h2>
+<p>以下の事項をご確認の上、ご参加ください。</p>
+<ul>
+<li>通信環境が安定した場所でご参加ください。</li>
+<li>音声が聞こえる状態でご視聴ください。</li>
+<li>映像に集中できる環境でご参加ください。</li>
+<li>試合情報の表示後、再生ボタンを押して映像をご視聴ください。</li>
+<li>再生開始後は、画面のタップ、一時停止、早送り、巻き戻しなどの操作をお控えください。</li>
+<li>視聴中は、他のアプリの操作や別の作業をお控えください。</li>
+<li>映像視聴後に表示される回答コードをご確認ください。</li>
+<li>ご回答はお一人様1回限りでお願いいたします。</li>
+</ul>
+<h2>調査への参加と個人情報の取り扱い</h2>
+<p>本調査への参加は任意です。参加しない場合や途中で参加を取りやめた場合でも、不利益が生じることはありません。</p>
+<p>回答内容は研究目的にのみ使用し、統計的に処理した上で、個人が特定されない形で卒業論文に使用します。</p>
+<p><mark>［収集する個人情報、データの保管期間・管理方法、回答送信後の撤回の可否を記載］</mark></p>
+<p>なお、本調査では映像の再生にYouTube、アンケートの回答にGoogleフォームを使用します。</p>
+<h2>研究実施者</h2>
+<p>千葉大学 法政経学部 経営・会計系コース<br>伊藤 悠太<br>お問い合わせ先：<mark>［大学のメールアドレス］</mark></p>
+<label><input id="agree" type="checkbox" autocomplete="off">
+<span>上記の説明および注意事項を確認し、本調査への参加に同意します。</span></label>
+<button id="next" type="button" disabled>次へ進む　→</button>
+<noscript>この調査にはJavaScriptが必要です。</noscript>
+</section>
+<section id="watch" hidden>
+<img id="intro" alt="川崎フロンターレ対鹿島アントラーズ、1対1、後半終盤から" hidden>
 <div id="stage" hidden><div id="player"></div><img id="picture" hidden alt="中断中の画像"></div>
 <p id="msg" role="status">準備しています…</p>
 <button id="resume" hidden>視聴を再開する</button>
@@ -59,8 +97,6 @@ button,a{display:inline-block;background:#195993;color:white;text-decoration:non
 // 設定：時刻は元動画の先頭からの秒数
 const FORM_URL = "https://forms.gle/trFGJGHnmZ796Hg29"; // この引用符の中にGoogleフォームの回答者用URLを貼る
 const IMAGE = "interruption.png";
-  const INTRO_IMAGE = "intro.png";
-const INTRO_MS = 5000;
 const VIDEO = "DrabGh4pUE8";
 const PAUSE_AT = 340, WAIT_MS = 10000;
 const $ = id => document.getElementById(id);
@@ -79,13 +115,13 @@ function assign(){
   }catch{}
   return pick;
 }
-const group=assign();
+let group;
 let player, poll, timer, watchdog, phase='loading', interrupted=false, last=0;
 function say(s){$('msg').textContent=s}
 function clearAll(){clearInterval(poll);clearTimeout(timer);clearTimeout(watchdog)}
 function fail(s){
   if(phase==='done'||phase==='error')return;
-  phase='error';clearAll();
+  phase='error';clearAll();$('intro').hidden=true;
   player?.destroy?.();$('stage').hidden=true;$('resume').hidden=true;
   say('準備または再生を完了できませんでした。');
   $('problem').textContent=s;$('problem').hidden=false;$('retry').hidden=false;
@@ -138,218 +174,64 @@ function state(e){
     else fail('指定区間の最後まで再生できませんでした。');
   }
 }
-  window.onYouTubeIframeAPIReady = function(){
-
-  say("動画を読み込んでいます…");
-
-  player = new YT.Player("player", {
-
-    width: "100%",
-    height: "100%",
-    videoId: VIDEO,
-
-    playerVars: {
-      start: start,
-      end: end,
-      playsinline: 1,
-      controls: 0,
-      disablekb: 1,
-      fs: 0,
-      rel: 0,
-      origin: location.origin
-    },
-
-    events: {
-
-      onReady: function(){
-
-        say("開始画像を確認しています…");
-
-        const button =
-          document.getElementById("startButton");
-
-        const intro =
-          document.getElementById("introScreen");
-
-        const image =
-          document.getElementById("introImage");
-
-        const stage =
-          document.getElementById("stage");
-
-        if(!button || !intro || !image || !stage){
-          fail("STEP2のHTMLを確認してください。");
-          return;
-        }
-
-        image.onload = function(){
-
-          clearTimeout(watchdog);
-
-          phase = "ready";
-
-          button.hidden = false;
-
-          say("");
-
-        };
-
-        image.onerror = function(){
-
-          fail("intro.pngが見つかりません。");
-
-        };
-
-        image.src = "intro.png";
-
-        button.onclick = function(){
-
-          if(phase !== "ready") return;
-
-          phase = "intro";
-
-          button.hidden = true;
-
-          const instruction =
-            document.getElementById("instruction");
-
-          if(instruction){
-            instruction.hidden = true;
-          }
-
-          stage.hidden = true;
-
-          intro.hidden = false;
-
-          say("");
-
-          timer = setTimeout(function(){
-
-            intro.hidden = true;
-
-            stage.hidden = false;
-
-            phase = "starting";
-
-            say("動画を開始します。");
-
-            const observer = new IntersectionObserver(
-              function(entries){
-
-                if(phase !== "starting"){
-                  observer.disconnect();
-                  return;
-                }
-
-                if(entries[0].intersectionRatio > 0.5){
-
-                  observer.disconnect();
-
-                  player.playVideo();
-
-                }
-
-              },
-              {threshold:[0,0.51]}
-            );
-
-            observer.observe(player.getIframe());
-
-            timer = setTimeout(function(){
-
-              if(phase === "starting"){
-                say("動画をタップして再生してください。");
-              }
-
-            },3000);
-
-          },5000);
-
-        };
-
-        poll = setInterval(tick,100);
-
-      },
-
-      onStateChange: state,
-
-      onAutoplayBlocked: function(){
-
-        if(phase === "starting"){
-          say("動画をタップして再生してください。");
-        }else{
-          manual();
-        }
-
-      },
-
-      onError: function(event){
-
-        fail("YouTubeエラー：" + event.data);
-
-      }
-
-    }
-
+window.onYouTubeIframeAPIReady=()=>{
+  if(phase==='error')return;
+  player=new YT.Player('player',{
+    width:'100%',height:'100%',videoId:VIDEO,
+    playerVars:{start, end, playsinline:1,controls:0,disablekb:1,fs:0,rel:0,origin:location.origin},
+    events:{onReady(){
+      if(phase!=='loading')return;
+      clearTimeout(watchdog);
+      phase='intro';
+      say('');
+      $('intro').hidden=false;
+      timer=setTimeout(()=>{
+        $('intro').hidden=true;
+        $('stage').hidden=false;
+        phase='ready';
+        say('映像中央の再生ボタンを押してください。');
+      },5000);
+      poll=setInterval(tick,100);
+    },onStateChange:state,onAutoplayBlocked:manual,
+    onError:e=>fail('YouTube エラー '+e.data+'。公開ページのURLと動画の埋め込み設定をご確認ください。')}
   });
-
 };
- async function init(){
-
-  if(preview){
-    $('check').hidden = false;
-    $('check').textContent =
-      '動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください';
-  }
-
-  if(!/^https?:$/.test(location.protocol)){
-    return fail('GitHub Pagesの公開URLを開いてください。');
-  }
-
-  watchdog = setTimeout(function(){
-    fail('読み込みがタイムアウトしました。');
-  },30000);
-
-  const link = FORM_URL.trim();
-
+async function init(){
+  if(preview){$('check').hidden=false;$('check').textContent='動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください'}
+  if(!/^https?:$/.test(location.protocol))return fail('GitHub Pagesにアップロードして公開URLを開いてください。');
+  watchdog=setTimeout(()=>fail('読み込みがタイムアウトしました。通信環境をご確認ください。'),30000);
+  const link=FORM_URL.trim();
   if(valid(link)){
-    $('survey').href = link;
+    $('survey').href=link;
   }else if(preview){
-    $('survey').hidden = true;
+    $('check').textContent+=' ｜ フォーム未設定';
+    $('survey').hidden=true;
+    $('survey').after('テスト終了（フォーム未設定）');
   }else{
-    return fail('GoogleフォームのURLを確認してください。');
+    return fail('管理者向け：index.html の FORM_URL にGoogleフォームの回答者用リンクを設定してください。');
   }
-
-  say('中断画像を読み込んでいます…');
-
-  $('picture').src = IMAGE;
-
-  try{
-    await $('picture').decode();
-  }catch{
-    return fail('interruption.pngが見つかりません。');
-  }
-
-  if(phase === 'error') return;
-
-  $('stage').hidden = true;
-
-  say('YouTubeを読み込んでいます…');
-
-  const api = document.createElement('script');
-
-  api.src = 'https://www.youtube.com/iframe_api';
-
-  api.onerror = function(){
-    fail('YouTubeを読み込めません。');
-  };
-
-  document.head.append(api);
-
+  $('picture').src=IMAGE;
+  try{await $('picture').decode()}catch{return fail('管理者向け：同じフォルダに '+IMAGE+' を置いてください。大文字・小文字も確認してください。')}
+  if(phase==='error')return;
+  $('intro').src='intro.png';
+  try{await $('intro').decode()}catch{return fail('intro.png を読み込めません。')}
+  if(phase==='error')return;
+  const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
+  api.onerror=()=>fail('YouTubeを読み込めません。');document.head.append(api);
 }
-
-init();
-
+$('agree').checked=false;
+$('agree').onchange=()=>{
+  $('next').disabled=!$('agree').checked;
+};
+$('next').onclick=()=>{
+  if(!$('agree').checked || $('next').disabled)return;
+  $('next').disabled=true;
+  $('consent').hidden=true;
+  $('watch').hidden=false;
+  window.scrollTo(0,0);
+  group=assign();
+  init().catch(()=>fail('準備中にエラーが発生しました。再読み込みしてください。'));
+};
 </script>
 </body>
 </html>
