@@ -40,14 +40,14 @@ mark{background:#fff1c7}
 <p>この度は、本調査にご協力いただきありがとうございます。</p>
 <p>本調査は、千葉大学法政経学部の卒業論文の一環として、映像コンテンツの視聴体験について明らかにすることを目的としています。</p>
 <h2>調査の概要</h2>
-<p>本調査では、約4分間のサッカーの試合映像をご視聴いただいた後、アンケートにご回答いただきます。</p>
+<p>本調査では、約3分半のサッカーの試合映像をご視聴いただいた後、アンケートにご回答いただきます。</p>
 <p>サッカーに関する知識や観戦経験の有無にかかわらず、ご参加いただけます。</p>
 <p class="time">所要時間：約8〜10分</p>
 <h2>調査の流れ</h2>
 <ol>
 <li>注意事項の確認・参加への同意</li>
 <li>試合情報の確認（5秒間）</li>
-<li>映像の視聴（約4分間）</li>
+<li>映像の視聴（約３分半）</li>
 <li>回答コードの確認</li>
 <li>アンケートへの回答</li>
 </ol>
@@ -97,12 +97,12 @@ mark{background:#fff1c7}
 // 設定：時刻は元動画の先頭からの秒数
 const FORM_URL = "https://forms.gle/trFGJGHnmZ796Hg29"; // この引用符の中にGoogleフォームの回答者用URLを貼る
 const IMAGE = "interruption.png";
-const VIDEO = "DrabGh4pUE8";
-const PAUSE_AT = 340, WAIT_MS = 10000;
+const VIDEO = "qrFPRrZLGmU";
+const PAUSE_AT = 460, WAIT_MS = 20000;
 const $ = id => document.getElementById(id);
 const test = new URLSearchParams(location.search).get('test');
 const preview = test==='A'||test==='B';
-const START = 200, END = 450;
+const START = 440, END = 640;
 const start = preview ? PAUSE_AT - 5 : START, end = preview ? PAUSE_AT + 6 : END;
 function assign(){
   if(preview) return test;
