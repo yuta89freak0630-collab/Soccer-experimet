@@ -57,7 +57,7 @@ mark{background:#fff1c7}
 <li>通信環境が安定した場所でご参加ください。</li>
 <li>音声が聞こえる状態でご視聴ください。</li>
 <li>映像に集中できる環境でご参加ください。</li>
-<li>試合情報の表示後、再生ボタンを押して映像をご視聴ください。</li>
+<li>試合情報の表示後、映像が自動で再生されます。自動再生されない場合は、画面の案内に従って再生してください。</li>
 <li>再生開始後は、画面のタップ、一時停止、早送り、巻き戻しなどの操作をお控えください。</li>
 <li>視聴中は、他のアプリの操作や別の作業をお控えください。</li>
 <li>映像視聴後に表示される回答コードをご確認ください。</li>
@@ -75,8 +75,7 @@ mark{background:#fff1c7}
 <button id="next" type="button" disabled>次へ進む　→</button>
 <noscript>この調査にはJavaScriptが必要です。</noscript>
 </section>
-<section id="watch" hidden>
-<img id="intro" alt="川崎フロンターレ対鹿島アントラーズ、1対1、後半終盤から" hidden>
+<section id="watch" hidden><img id="intro" alt="マンチェスター・シティ対クイーンズ・パーク・レンジャーズ、1対2、後半アディショナルタイムから。マンチェスター・シティは勝てば優勝" hidden>
 <div id="stage" hidden><div id="player"></div><img id="picture" hidden alt="中断中の画像"></div>
 <p id="msg" role="status">準備しています…</p>
 <button id="resume" hidden>視聴を再開する</button>
@@ -101,11 +100,19 @@ const VIDEO = "qrFPRrZLGmU";
 const PAUSE_AT = 468, WAIT_MS = 20000;
 const $ = id => document.getElementById(id);
 const test = new URLSearchParams(location.search).get('test');
-const preview = test==='A'||test==='B';
+
+const shortTest = test==='A'||test==='B';
+
+const preview = shortTest||test==='fullA'||test==='fullB';
+
 const START = 440, END = 640;
-const start = preview ? PAUSE_AT - 5 : START, end = preview ? PAUSE_AT + 6 : END;
+
+const start = shortTest ? PAUSE_AT - 5 : START;
+
+const end = shortTest ? PAUSE_AT + 6 : END;
+
 function assign(){
-  if(preview) return test;
+  if(preview) return test.slice(-1);
   const key='kawasaki-kashima-v1:'+location.pathname.replace(/index[.]html$/, '');
   const pick=Math.random()<0.5?'A':'B';
   try{
@@ -117,8 +124,12 @@ function assign(){
 }
 let group;
 let player, poll, timer, watchdog, phase='loading', interrupted=false, last=0;
-function say(s){$('msg').textContent=s}
-function clearAll(){clearInterval(poll);clearTimeout(timer);clearTimeout(watchdog)}
+function say(s){$('msg').textContent=s}function clearAll(){
+  observer?.disconnect();
+  clearInterval(poll);
+  clearTimeout(timer);
+  clearTimeout(watchdog);
+}
 function fail(s){
   if(phase==='done'||phase==='error')return;
   phase='error';clearAll();$('intro').hidden=true;
@@ -133,19 +144,102 @@ function finish(){
   if(group==='A'&&!interrupted)return fail('映像の再生位置が変わりました。最初から再生してください。');
   phase='done';clearAll();player.destroy();
   $('code').textContent=group;$('watch').hidden=true;$('done').hidden=false;
-}
-function resumeVideo(){
-  if(phase!=='break'&&phase!=='resume')return;
-  $('picture').hidden=true;player.getIframe().hidden=false;
-  phase='resume';$('resume').hidden=true;say('再開しています…');
-  clearTimeout(timer);
-  timer=setTimeout(()=>{if(phase==='resume')manual()},3000);
-  player.playVideo();
-}
+}let observer;
+
 function manual(){
-  if(phase==='resume'){$('resume').hidden=false;say('ボタンを押して視聴を再開してください。')}
+
+  if(phase!=='starting'&&phase!=='resume')return;
+
+  observer?.disconnect();
+
+  clearTimeout(timer);
+
+  $('resume').textContent =
+    phase==='starting'
+    ? '映像を再生する'
+    : '視聴を再開する';
+
+  $('resume').hidden=false;
+
+  say('再生されない場合は、下のボタンまたは映像中央の再生ボタンを押してください。');
+
 }
-$('resume').onclick=resumeVideo;
+
+function requestPlay(){
+
+  if(phase!=='starting'&&phase!=='resume')return;
+
+  observer?.disconnect();
+
+  clearTimeout(timer);
+
+  $('resume').hidden=true;
+
+  say(
+    phase==='starting'
+    ? '映像を開始しています…'
+    : '再開しています…'
+  );
+
+  timer=setTimeout(manual,4000);
+
+  if(phase==='starting'){
+    player.unMute();
+  }
+
+  player.playVideo();
+
+}
+
+$('resume').onclick=requestPlay;
+
+function autoPlayVisible(){
+
+  const frame=player.getIframe();
+
+  $('stage').scrollIntoView({
+    block:'center',
+    behavior:'instant'
+  });
+
+  if(!window.IntersectionObserver)return manual();
+
+  observer?.disconnect();
+
+  observer=new IntersectionObserver(entries=>{
+
+    if(phase!=='starting'&&phase!=='resume')return;
+
+    if(
+      entries[entries.length-1].intersectionRatio>0.5
+      && !document.hidden
+    ){
+      requestPlay();
+    }
+
+  },{threshold:[0,0.501]});
+
+  timer=setTimeout(manual,3000);
+
+  observer.observe(frame);
+
+}
+
+function resumeVideo(){
+
+  if(phase!=='break')return;
+
+  $('picture').hidden=true;
+
+  player.getIframe().hidden=false;
+
+  phase='resume';
+
+  say('再開しています…');
+
+  autoPlayVisible();
+
+}
 function tick(){
   if(phase!=='play'||player.getPlayerState()!==1)return;
   const t=player.getCurrentTime();
@@ -165,8 +259,17 @@ function state(e){
     say('そのままお待ちください。自動で再開します。');
     timer=setTimeout(resumeVideo,WAIT_MS);
   }else if(e.data===1){
-    if(phase==='break'||phase==='pausing'){player.pauseVideo();return}
-    clearTimeout(timer);phase='play';$('resume').hidden=true;say('視聴中');tick();
+    if(phase==='break'||phase==='pausing'){player.pauseVideo();return}observer?.disconnect();
+
+clearTimeout(timer);
+
+phase='play';
+
+$('resume').hidden=true;
+
+say('視聴中');
+
+tick();
   }else if(e.data===2&&phase==='play'){
     say('映像をタップして再開してください。');
   }else if(e.data===0){
@@ -187,9 +290,11 @@ window.onYouTubeIframeAPIReady=()=>{
       $('intro').hidden=false;
       timer=setTimeout(()=>{
         $('intro').hidden=true;
-        $('stage').hidden=false;
-        phase='ready';
-        say('映像中央の再生ボタンを押してください。');
+        $('stage').hidden=false;phase='starting';
+
+say('映像を開始しています…');
+
+autoPlayVisible();
       },5000);
       poll=setInterval(tick,100);
     },onStateChange:state,onAutoplayBlocked:manual,
@@ -197,7 +302,16 @@ window.onYouTubeIframeAPIReady=()=>{
   });
 };
 async function init(){
-  if(preview){$('check').hidden=false;$('check').textContent='動作確認用 '+group+'群 ｜ 短縮再生 ｜ 回答は送信しないでください'}
+  if(preview){
+
+  $('check').hidden=false;
+
+  $('check').textContent=
+    '動作確認用 '+group+'群 ｜ '+
+    (shortTest?'短縮再生':'本番時間再生')+
+    ' ｜ 回答は送信しないでください';
+
+}
   if(!/^https?:$/.test(location.protocol))return fail('GitHub Pagesにアップロードして公開URLを開いてください。');
   watchdog=setTimeout(()=>fail('読み込みがタイムアウトしました。通信環境をご確認ください。'),30000);
   const link=FORM_URL.trim();
